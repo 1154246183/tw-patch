@@ -36,7 +36,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: twgate5-build
+          name: twgate6-build
           path: |
             twgate.dylib
             twgate.b64
