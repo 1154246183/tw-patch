@@ -20,18 +20,18 @@ static void lg(NSString *fmt, ...) {
 }
 
 // ---------- 替身实现：0 / 1 / 2 个显式参数三种签名 ----------
-static BOOL y0(id s, SEL c) { return YES; }
-static BOOL y1(id s, SEL c, id a) { return YES; }
-static BOOL y2(id s, SEL c, id a, id b) { return YES; }
+static BOOL impY0(id s, SEL c) { return YES; }
+static BOOL impY1(id s, SEL c, id a) { return YES; }
+static BOOL impY2(id s, SEL c, id a, id b) { return YES; }
 
-static BOOL n0(id s, SEL c) { return NO; }
-static BOOL n1(id s, SEL c, id a) { return NO; }
-static BOOL n2(id s, SEL c, id a, id b) { return NO; }
+static BOOL impN0(id s, SEL c) { return NO; }
+static BOOL impN1(id s, SEL c, id a) { return NO; }
+static BOOL impN2(id s, SEL c, id a, id b) { return NO; }
 
-static long k0(id s, SEL c) { return 365; }
-static long k1(id s, SEL c, id a) { return 365; }
+static long impK0(id s, SEL c) { return 365; }
+static long impK1(id s, SEL c, id a) { return 365; }
 
-static id o0(id s, SEL c) { return @"Licensed"; }
+static id impO0(id s, SEL c) { return @"Licensed"; }
 
 static BOOL containsAny(NSString *hay, NSArray *words) {
     for (NSString *w in words)
@@ -79,9 +79,9 @@ static void patch(Class cls) {
 
             IMP imp = NULL;
             if (wantNo) {
-                imp = explicit == 0 ? (IMP)n0 : explicit == 1 ? (IMP)n1 : (IMP)n2;
+                imp = explicit == 0 ? (IMP)impN0 : explicit == 1 ? (IMP)impN1 : (IMP)impN2;
             } else {
-                imp = explicit == 0 ? (IMP)y0 : explicit == 1 ? (IMP)y1 : (IMP)y2;
+                imp = explicit == 0 ? (IMP)impY0 : explicit == 1 ? (IMP)impY1 : (IMP)impY2;
             }
             class_replaceMethod(cls, sel, imp, enc);
             lg(@"BOOL  %s -%s → %s (args=%u)", class_getName(cls), sel_getName(sel),
@@ -91,7 +91,7 @@ static void patch(Class cls) {
         }
 
         if (isInt && explicit == 0 && containsAny(s, @[@"daysLeft", @"days", @"left", @"remaining"])) {
-            class_replaceMethod(cls, sel, (IMP)k0, enc);
+            class_replaceMethod(cls, sel, (IMP)impK0, enc);
             lg(@"INT   %s -%s → 365", class_getName(cls), sel_getName(sel));
             gPatched++;
             continue;
@@ -103,7 +103,7 @@ static void patch(Class cls) {
                                       @"statusDescription", @"licenseStatus",
                                       @"receiptStateText", @"badgeText", @"summary"];
             if (containsAny(s, objWhitelist)) {
-                class_replaceMethod(cls, sel, (IMP)o0, enc);
+                class_replaceMethod(cls, sel, (IMP)impO0, enc);
                 lg(@"OBJ   %s -%s → @\"Licensed\"", class_getName(cls), sel_getName(sel));
                 gPatched++;
             }
