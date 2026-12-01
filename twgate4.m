@@ -6,6 +6,7 @@
 // 策略：放行判定 + 兜底关掉 gate 画面
 
 #import <Foundation/Foundation.h>
+#include <string.h>
 #import <objc/runtime.h>
 #import <UIKit/UIKit.h>
 
@@ -33,7 +34,12 @@ static BOOL retYES0(id s, SEL c) { return YES; }
 static BOOL retYES1(id s, SEL c, id a) { return YES; }
 static long ret365(id s, SEL c) { return 365; }
 static long ret0(id s, SEL c) { return 0; }
-static id retLicensed(id s, SEL c) { return @"\u5df2\u6388\u6743"; }
+static id retLicensed(id s, SEL c) {
+    static char buf[16] = {0};
+    const unsigned char bytes[] = {0xE5,0xB7,0xB2,0xE6,0x8E,0x88,0xE6,0x9D,0x83,0x00};
+    memcpy(buf, bytes, sizeof(bytes));
+    return [NSString stringWithUTF8String:buf];
+}
 
 // ---------- gate 自动关闭 ----------
 static IMP gOrigViewDidAppear = NULL;
