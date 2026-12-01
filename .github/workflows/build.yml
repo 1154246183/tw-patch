@@ -28,17 +28,17 @@ jobs:
           clang -target arm64-apple-ios15.0 -isysroot "$PWD/$SDK" \
             -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
             -framework Foundation -framework UIKit \
-            -o twprobe.dylib probe2.m
-          file twprobe.dylib
-          ls -l twprobe.dylib
-          base64 -w0 twprobe.dylib > twgate.b64
+            -o twgate.dylib twgate4.m
+          file twgate.dylib
+          ls -l twgate.dylib
+          base64 -w0 twgate.dylib > twgate.b64
           wc -c twgate.b64
 
       - uses: actions/upload-artifact@v4
         with:
-          name: twprobe-build
+          name: twgate4-build
           path: |
-            twprobe.dylib
+            twgate.dylib
             twgate.b64
           if-no-files-found: error
           retention-days: 7
