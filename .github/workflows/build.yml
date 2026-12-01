@@ -14,47 +14,33 @@ jobs:
       - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm make git libssl-dev pkg-config curl xz-utils
+          sudo apt-get install -y clang lld llvm make git curl xz-utils zip file
 
-      - name: Fetch iPhoneOS SDK (headers + tbd stubs)
+      - name: Fetch iPhoneOS SDK
         run: |
           set -e
-          for REPO in \
-            "https://github.com/theos/sdks.git" \
-            "https://github.com/xybp888/iOS-SDKs.git"
-          do
-            DIR=$(basename "$REPO" .git)
-            echo "== try $REPO"
-            git clone --depth 1 "$REPO" "$DIR" && break || true
-          done
-          ls -d */ | head
-          find . -maxdepth 3 -name "*.sdk" -o -maxdepth 3 -name "iPhoneOS*" -type d | head
+          git clone --depth 1 https://github.com/theos/sdks.git sdks || \
+          git clone --depth 1 https://github.com/xybp888/iOS-SDKs.git sdks
+          ls sdks | head -20
 
       - name: Build arm64 dylib
         run: |
           set -eux
-          SDK=$(find . -maxdepth 3 -type d -name "iPhoneOS*.sdk" | head -1)
+          SDK=$(ls -d sdks/iPhoneOS*.sdk | sort -V | tail -1)
           echo "SDK=$SDK"
-          test -n "$SDK"
-          ls "$SDK" | head -20
-          ISYSROOT="-isysroot $PWD/$SDK"
-          # 交叉编译，链接 iPhoneOS 的 tbd
-          clang -target arm64-apple-ios15.0 $ISYSROOT \
-            -dynamiclib -fobjc-arc -O2 -fembed-bitcode-marker \
+          SDKABS="$PWD/$SDK"
+          clang -target arm64-apple-ios15.0 -isysroot "$SDKABS" \
+            -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
             -framework Foundation -framework UIKit \
-            -o twgate.dylib twgate2.m || \
-          clang -target arm64-apple-ios15.0 $ISYSROOT \
-            -dynamiclib -fobjc-arc -O2 \
-            -framework Foundation \
             -o twgate.dylib twgate2.m
-          file twgate.dylib || true
+          file twgate.dylib
           ls -l twgate.dylib
 
       - name: Package
         run: |
           set -eux
           mkdir -p out
-          cp twgate.dylib out/ || true
+          cp twgate.dylib out/
           cat > out/twgate.plist <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -68,7 +54,8 @@ jobs:
           </dict>
           </plist>
           PLIST
-          cd out && zip -r ../twgate.zip . ; ls -l ../twgate.zip
+          cd out && zip -r ../twgate.zip .
+          ls -l ../twgate.zip
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -78,4 +65,3 @@ jobs:
             twgate.zip
             twgate.dylib
           if-no-files-found: warn
-          retention-days: 7
