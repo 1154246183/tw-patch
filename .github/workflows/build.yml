@@ -1,0 +1,56 @@
+name: build-twgate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          clang --version
+
+      - name: Build tweak dylib (arm64 + arm64e)
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          set -x
+          xcrun --sdk iphoneos clang -arch arm64 -arch arm64e \
+            -isysroot "$SDK" -miphoneos-version-min=15.0 \
+            -dynamiclib -fobjc-arc -O2 \
+            -framework Foundation -framework UIKit -framework Security \
+            -o twgate.dylib twgate.m
+          ls -l twgate.dylib
+          xcrun --sdk iphoneos otool -L twgate.dylib || true
+          file twgate.dylib
+
+      - name: Make .deb-free payload zip
+        run: |
+          mkdir -p out
+          cp twgate.dylib out/
+          cat > out/twgate.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>Filter</key>
+            <dict>
+              <key>Bundles</key>
+              <array><string>app.twoyi</string></array>
+            </dict>
+          </dict>
+          </plist>
+          PLIST
+          cd out && zip -r ../twgate.zip . && ls -l ../twgate.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twgate
+          path: twgate.zip
+          retention-days: 7
