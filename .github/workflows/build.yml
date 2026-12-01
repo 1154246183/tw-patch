@@ -5,9 +5,6 @@ on:
   push:
     branches: [ main ]
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,27 +20,25 @@ jobs:
         run: |
           set -e
           git clone --depth 1 https://github.com/theos/sdks.git sdks
-          ls sdks | head
 
       - name: Build arm64 dylib
         run: |
           set -eux
           SDK=$(ls -d sdks/iPhoneOS*.sdk | sort -V | tail -1)
-          echo "SDK=$SDK"
           clang -target arm64-apple-ios15.0 -isysroot "$PWD/$SDK" \
             -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
             -framework Foundation -framework UIKit \
             -o twgate.dylib twgate3.m
           file twgate.dylib
           ls -l twgate.dylib
-
-      - name: Publish base64 into repo
-        run: |
-          set -eux
           base64 -w0 twgate.dylib > twgate.b64
           wc -c twgate.b64
-          git config user.email "ci@local"
-          git config user.name "ci"
-          git add twgate.b64
-          git commit -m "publish twgate.dylib base64" || true
-          git push
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twgate-build
+          path: |
+            twgate.dylib
+            twgate.b64
+          if-no-files-found: error
+          retention-days: 7
