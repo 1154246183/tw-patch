@@ -17,20 +17,29 @@ jobs:
           sudo apt-get install -y clang lld llvm make git curl zip file
 
       - name: Fetch iPhoneOS SDK
-        run: |
-          set -e
-          git clone --depth 1 https://github.com/theos/sdks.git sdks
+        run: git clone --depth 1 https://github.com/theos/sdks.git sdks
 
       - name: Build arm64 dylib
         run: |
           set -eux
           SDK=$(ls -d sdks/iPhoneOS*.sdk | sort -V | tail -1)
+          echo "=== source check ==="
+          grep -n 'retLicensed' twgate4.m
+          md5sum twgate4.m
           clang -target arm64-apple-ios15.0 -isysroot "$PWD/$SDK" \
             -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
             -framework Foundation -framework UIKit \
             -o twgate.dylib twgate4.m
           file twgate.dylib
           ls -l twgate.dylib
+          echo "=== binary check ==="
+          if grep -qa "$(printf '\xe5\xb7\xb2\xe6\x8e\x88\xe6\x9d\x83')" twgate.dylib; then
+            echo "FOUND UTF8 已授权"
+          else
+            echo "NO UTF8 已授权"
+          fi
+          if grep -qa "Licensed" twgate.dylib; then echo "STILL HAS Licensed"; fi
+          if grep -qa "twgate6 ZH" twgate.dylib; then echo "HAS v6 marker"; fi
           base64 -w0 twgate.dylib > twgate.b64
           wc -c twgate.b64
 
@@ -41,4 +50,3 @@ jobs:
             twgate.dylib
             twgate.b64
           if-no-files-found: error
-          retention-days: 7
