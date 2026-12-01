@@ -33,7 +33,7 @@ static BOOL retYES0(id s, SEL c) { return YES; }
 static BOOL retYES1(id s, SEL c, id a) { return YES; }
 static long ret365(id s, SEL c) { return 365; }
 static long ret0(id s, SEL c) { return 0; }
-static id retLicensed(id s, SEL c) { return @"Licensed"; }
+static id retLicensed(id s, SEL c) { return @"已授权"; }
 
 // ---------- gate 自动关闭 ----------
 static IMP gOrigViewDidAppear = NULL;
