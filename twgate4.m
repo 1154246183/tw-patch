@@ -33,7 +33,7 @@ static BOOL retYES0(id s, SEL c) { return YES; }
 static BOOL retYES1(id s, SEL c, id a) { return YES; }
 static long ret365(id s, SEL c) { return 365; }
 static long ret0(id s, SEL c) { return 0; }
-static id retLicensed(id s, SEL c) { return @"\u5df2\u6388\u6743"; } // 已授权
+static id retLicensed(id s, SEL c) { return @"\u5df2\u6388\u6743"; }
 
 // ---------- gate 自动关闭 ----------
 static IMP gOrigViewDidAppear = NULL;
@@ -71,7 +71,7 @@ static void gateDidLoad(id self, SEL _cmd) {
 
 __attribute__((constructor)) static void init(void) {
     @autoreleasepool {
-        logLine(@"# twgate4 start");
+        logLine(@"# twgate6 ZH start");
 
         Class lic = cls("NeoLicense");
         if (lic) {
