@@ -1,0 +1,52 @@
+name: build-twgate7
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'twgate7.m'
+      - '.github/workflows/build7.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make git curl zip file
+
+      - name: Fetch iPhoneOS SDK
+        run: git clone --depth 1 https://github.com/theos/sdks.git sdks
+
+      - name: Build arm64 dylib
+        run: |
+          set -eux
+          SDK=$(ls -d sdks/iPhoneOS*.sdk | sort -V | tail -1)
+          echo "=== source check ==="
+          grep -n 'Not hooked\|intentionally NOT hooked' twgate7.m || true
+          md5sum twgate7.m
+          clang -target arm64-apple-ios15.0 -isysroot "$PWD/$SDK" \
+            -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
+            -framework Foundation \
+            -o twgate7.dylib twgate7.m
+          file twgate7.dylib
+          ls -l twgate7.dylib
+          echo "=== verify: must NOT hook any UI ==="
+          if grep -qa "viewDidAppear" twgate7.dylib; then echo "FAIL: still hooks viewDidAppear"; exit 1; fi
+          if grep -qa "dismissViewControllerAnimated" twgate7.dylib; then echo "FAIL: still dismisses"; exit 1; fi
+          echo "OK: no UI hooks present"
+          if grep -qa "twgate7 start" twgate7.dylib; then echo "HAS v7 marker"; else echo "MISSING v7 marker"; exit 1; fi
+          base64 -w0 twgate7.dylib > twgate7.b64
+          wc -c twgate7.b64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twgate7-build
+          path: |
+            twgate7.dylib
+            twgate7.b64
+          if-no-files-found: error
