@@ -1,0 +1,43 @@
+name: build-twgate8
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'twgate8.m'
+      - '.github/workflows/build8.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make git curl zip file
+      - name: Fetch iPhoneOS SDK
+        run: git clone --depth 1 https://github.com/theos/sdks.git sdks
+      - name: Build
+        run: |
+          set -eux
+          SDK=$(ls -d sdks/iPhoneOS*.sdk | sort -V | tail -1)
+          md5sum twgate8.m
+          clang -target arm64-apple-ios15.0 -isysroot "$PWD/$SDK" \
+            -fuse-ld=lld -dynamiclib -fobjc-arc -O2 \
+            -framework Foundation \
+            -o twgate8.dylib twgate8.m
+          file twgate8.dylib
+          ls -l twgate8.dylib
+          grep -qa "twgate8 start" twgate8.dylib && echo "HAS v8 marker"
+          grep -qa "unlocked" twgate8.dylib && echo "HAS unlocked hook"
+          base64 -w0 twgate8.dylib > twgate8.b64
+          wc -c twgate8.b64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twgate8-build
+          path: |
+            twgate8.dylib
+            twgate8.b64
+          if-no-files-found: error
